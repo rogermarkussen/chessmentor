@@ -26,7 +26,7 @@ const { values, positionals } = parseArgs({
 })
 const oppgave = positionals[0]
 if (!oppgave) {
-  console.error('Bruk: pnpm land <sak> [--godkjent "<Rogers ord>"] [--sperreendring "<Rogers ord>"]')
+  console.error('Bruk: pnpm land <sak> --godkjent "<Rogers ord>" [--sperreendring "<Rogers ord>"]')
   process.exit(1)
 }
 
@@ -38,21 +38,19 @@ if (git('status', '--porcelain')) stopp(oppgave, 'urent tre', 'Alt må være sje
 if (git('merge-base', hoved, sha) !== hoved)
   stopp(oppgave, 'gammel gren', 'Grenen mangler det nyeste på main.')
 
-const { nivå, kontroll } = JSON.parse(git('show', 'origin/main:verktoy/autonomi.json'))
-const svekket = svekkelser(hoved, sha, kontroll !== false)
+const svekket = svekkelser(hoved, sha)
 if (svekket.length && !values.sperreendring) {
   stopp(oppgave, 'svekket sperre', `Roger må godkjenne endringen i sperrene:\n${svekket.join('\n')}`)
 }
 
-if (kontroll !== false) {
-  const domFil = join(sporMappe, 'dommer', `${sha}.json`)
-  if (!existsSync(domFil)) stopp(oppgave, 'mangler kontroll', `Ingen har kontrollert ${sha.slice(0, 8)}.`)
-  const dom = JSON.parse(readFileSync(domFil, 'utf8'))
-  if (dom.dom !== 'godkjent' || dom.sha !== sha || dom.oppgave !== oppgave) {
-    stopp(oppgave, 'ikke godkjent', 'Kontrollen har ikke godkjent denne versjonen for denne saken.')
-  }
+const domFil = join(sporMappe, 'dommer', `${sha}.json`)
+if (!existsSync(domFil)) stopp(oppgave, 'mangler kontroll', `Ingen har kontrollert ${sha.slice(0, 8)}.`)
+const dom = JSON.parse(readFileSync(domFil, 'utf8'))
+if (dom.dom !== 'godkjent' || dom.sha !== sha || dom.oppgave !== oppgave) {
+  stopp(oppgave, 'ikke godkjent', 'Kontrollen har ikke godkjent denne versjonen for denne saken.')
 }
 
+const nivå = JSON.parse(git('show', 'origin/main:verktoy/autonomi.json')).nivå
 if (nivå === 1 && !values.godkjent)
   stopp(oppgave, 'mangler godkjenning', 'På nivå 1 godkjenner Roger hver landing.')
 
@@ -73,18 +71,16 @@ for (;;) {
   await vent(5000)
 }
 
-if (kontroll !== false) {
-  kjor('gh', [
-    'api',
-    `repos/${repo}/statuses/${sha}`,
-    '-f',
-    'state=success',
-    '-f',
-    'context=kontroll',
-    '-f',
-    'description=Godkjent av en annen modell',
-  ])
-}
+kjor('gh', [
+  'api',
+  `repos/${repo}/statuses/${sha}`,
+  '-f',
+  'state=success',
+  '-f',
+  'context=kontroll',
+  '-f',
+  'description=Godkjent av en annen modell',
+])
 git('push', '-q', 'origin', `${sha}:refs/heads/main`)
 skrivSpor({ oppgave, type: 'landet', nokkel: sha.slice(0, 8), hva: values.godkjent ?? `nivå ${nivå}` })
 kjor('gh', ['issue', 'close', oppgave, '-R', repo, '-c', `Landet i ${sha}`])
