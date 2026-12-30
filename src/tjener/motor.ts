@@ -1,6 +1,18 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { styrkeMaks } from '../felles/parti.ts'
+import type { Vurdering } from '../felles/veiledning.ts'
+
+export function lesVurdering(linje: string): Vurdering | null {
+  const treff = /^info .*?\bscore (cp|mate) (-?\d+)\b(?! (?:lower|upper)bound).*? pv (.+)$/.exec(linje)
+  if (!treff) return null
+  const verdi = Number(treff[2])
+  return {
+    cp: treff[1] === 'cp' ? verdi : null,
+    matt: treff[1] === 'mate' ? verdi : null,
+    linje: (treff[3] ?? '').split(' '),
+  }
+}
 
 type Venter = { linje: (l: string) => boolean; ferdig: (l: string) => void; feil: (e: Error) => void }
 
@@ -15,8 +27,7 @@ export class Motor {
   }
 
   velgTrekk(uci: readonly string[], styrke: number, ms = 400): Promise<string> {
-    const jobb = this.#kø.then(async () => {
-      await this.#start()
+    return this.#iKø(async () => {
       this.#send(`setoption name UCI_LimitStrength value ${styrke < styrkeMaks}`)
       this.#send(`setoption name UCI_Elo value ${styrke}`)
       this.#send(`position startpos${uci.length ? ` moves ${uci.join(' ')}` : ''}`)
@@ -24,6 +35,26 @@ export class Motor {
       const trekk = svar.split(' ')[1]
       if (!trekk || trekk === '(none)') throw new Error('Motoren fant ikke noe trekk')
       return trekk
+    })
+  }
+
+  analyser(uci: readonly string[], ms = 500): Promise<Vurdering> {
+    return this.#iKø(async () => {
+      let siste: Vurdering | null = null
+      this.#send('setoption name UCI_LimitStrength value false')
+      this.#send(`position startpos${uci.length ? ` moves ${uci.join(' ')}` : ''}`)
+      await this.#til(`go movetime ${ms}`, 'bestmove', ms + 5000, (l) => {
+        siste = lesVurdering(l) ?? siste
+      })
+      if (!siste) throw new Error('Motoren ga ingen vurdering')
+      return siste
+    })
+  }
+
+  #iKø<T>(arbeid: () => Promise<T>): Promise<T> {
+    const jobb = this.#kø.then(async () => {
+      await this.#start()
+      return arbeid()
     })
     this.#kø = jobb.catch(() => {})
     return jobb
@@ -62,7 +93,7 @@ export class Motor {
     this.#prosess?.stdin.write(`${linje}\n`)
   }
 
-  #til(kommando: string, begynner: string, ms: number): Promise<string> {
+  #til(kommando: string, begynner: string, ms: number, hver?: (l: string) => void): Promise<string> {
     return new Promise((ferdig, feil) => {
       const klokke = setTimeout(() => {
         this.#venter = null
@@ -70,7 +101,10 @@ export class Motor {
         feil(new Error('Motoren svarte ikke i tide'))
       }, ms)
       this.#venter = {
-        linje: (l) => l.startsWith(begynner),
+        linje: (l) => {
+          hver?.(l)
+          return l.startsWith(begynner)
+        },
         ferdig: (l) => {
           clearTimeout(klokke)
           ferdig(l)

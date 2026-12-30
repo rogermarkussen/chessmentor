@@ -73,6 +73,7 @@ Description=ChessMentor
 
 [Service]
 Environment=PORT=${port}
+Environment="PATH=${(process.env.PATH ?? '').replaceAll('%', '%%')}"
 ExecStart="${node}" "${join(app, 'src/tjener/start.ts')}"
 Restart=on-failure
 `,

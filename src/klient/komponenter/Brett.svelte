@@ -10,9 +10,10 @@ type Props = {
   lovlige: Map<string, { til: string; forvandling: boolean }[]>
   siste: { fra: string; til: string } | null
   sjakk: string | null
+  pil: { fra: string; til: string | null } | null
   flytt: (uci: string) => void
 }
-let { fen, snudd, kanFlytte, lovlige, siste, sjakk, flytt }: Props = $props()
+let { fen, snudd, kanFlytte, lovlige, siste, sjakk, pil, flytt }: Props = $props()
 
 const navn: Record<string, string> = {
   K: 'konge',
@@ -43,6 +44,13 @@ $effect.pre(() => {
 
 let påFelt = $derived(new Map(brikker.map((b) => [b.felt, b])))
 let mål = $derived(new Set((valgt ? lovlige.get(valgt) : undefined)?.map((t) => t.til)))
+let pilform = $derived.by(() => {
+  if (!pil) return null
+  const a = plass(pil.fra)
+  const b = plass(pil.til ?? pil.fra)
+  const vinkel = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+  return { ...a, vinkel, lengde: Math.hypot(b.x - a.x, b.y - a.y) }
+})
 let velgerPlass = $derived(velger && plass(velger.til))
 let felter = $derived(
   Array.from({ length: 64 }, (_, i) => {
@@ -215,6 +223,20 @@ function stil(b: Brikke): string {
       <img src="/brikker/{b.type}.svg" alt="" draggable="false" />
     </div>
   {/each}
+  {#if pil && pilform}
+    <svg class="pil" viewBox="0 0 8 8" aria-hidden="true" data-pil="{pil.fra}{pil.til ?? ''}">
+      <g transform="translate({pilform.x + 0.5} {pilform.y + 0.5}) rotate({pilform.vinkel})">
+        {#if pil.til}
+          <line x1="0.3" y1="0" x2={pilform.lengde - 0.4} y2="0" />
+          <polygon
+            points="{pilform.lengde - 0.05},0 {pilform.lengde - 0.5},-0.26 {pilform.lengde - 0.5},0.26"
+          />
+        {:else}
+          <circle r="0.45" />
+        {/if}
+      </g>
+    </svg>
+  {/if}
   {#if velgerPlass}
     <div
       class="forvandling"
@@ -350,6 +372,25 @@ function stil(b: Brikke): string {
 }
 .brett:has(.dratt) {
   cursor: grabbing;
+}
+.pil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0.8;
+}
+.pil circle,
+.pil line {
+  fill: none;
+  stroke: #15781b;
+  stroke-width: 0.09;
+}
+.pil line {
+  stroke-width: 0.18;
+}
+.pil polygon {
+  fill: #15781b;
 }
 .forvandling {
   position: absolute;

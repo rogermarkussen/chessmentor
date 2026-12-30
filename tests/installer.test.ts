@@ -18,6 +18,7 @@ test('den installerte kopien starter uten repoet og ligger i programmenyen', {
     CHESSMENTOR_DATA: data,
     CHESSMENTOR_MOTOR: motorSti(),
     CHESSMENTOR_UTEN_SYSTEMD: '1',
+    PATH: `${process.env.PATH}:/med 100%/bin`,
   }
   const port = 41_000 + (process.pid % 10_000)
   try {
@@ -28,6 +29,7 @@ test('den installerte kopien starter uten repoet og ligger i programmenyen', {
     const åpne = readFileSync(join(data, 'app/åpne'), 'utf8')
     const installertPort = /PORT=(\d+)/.exec(enhet)?.[1]
     expect(installertPort).not.toBe('4174')
+    expect(enhet).toContain('/med 100%%/bin"')
     expect(new Set(åpne.match(/127\.0\.0\.1:\d+/g))).toEqual(new Set([`127.0.0.1:${installertPort}`]))
     const p = spawn('node', [join(data, 'app/src/tjener/start.ts')], {
       cwd: hjem,

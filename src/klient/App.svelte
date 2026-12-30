@@ -13,8 +13,25 @@ import {
   styrkeMaks,
   vurderSlutt,
 } from '../felles/parti.ts'
-import { ApiFeil, giOpp, hentMotortrekk, hentParti, hentSiste, nyttParti, sendTrekk } from './api.ts'
+import type { Fasit, Feil, Forklaring } from '../felles/veiledning.ts'
+import {
+  ApiFeil,
+  angre,
+  forklar,
+  giOpp,
+  hentFasit,
+  hentHint,
+  hentMotortrekk,
+  hentParti,
+  hentSiste,
+  nyttParti,
+  sendTrekk,
+  vurder,
+} from './api.ts'
+import { type Innstillinger, lagreInnstillinger, lesInnstillinger } from './innstillinger.ts'
 import Brett from './komponenter/Brett.svelte'
+import Feilpanel from './komponenter/Feilpanel.svelte'
+import Veiledningsvalg from './komponenter/Innstillinger.svelte'
 import NyttParti from './komponenter/NyttParti.svelte'
 import { hvilkenLyd, spillLyd } from './lyd.ts'
 
@@ -27,6 +44,13 @@ let bekrefter = $state(false)
 let tenker = $state(false)
 let venter = $state(false)
 let feil = $state<string | null>(null)
+let stopp = $state.raw<Feil | null>(null)
+let forklaring = $state.raw<Forklaring | null>(null)
+let fasit = $state.raw<Fasit | null>(null)
+let hint = $state.raw<{ fasit: Fasit; vedTrekk: number; alt: boolean } | null>(null)
+let henterHint = $state(false)
+let stiller = $state(false)
+let innstillinger = $state.raw(lesInnstillinger())
 let liste = $state<HTMLOListElement>()
 let lyd = $state(localStorage.getItem('lyd') !== 'av')
 
@@ -64,6 +88,12 @@ let par = $derived(
     svart: i * 2 + 2,
   })),
 )
+let pil = $derived.by(() => {
+  if (stopp && fasit && vist === stopp.nr) return tilPil(fasit.uci)
+  if (hint && vist === hint.vedTrekk && nå)
+    return { ...tilPil(hint.fasit.uci), ...(hint.alt ? {} : { til: null }) }
+  return null
+})
 let stoff = $derived(materiell(sjakk))
 let øverst = $derived<Farge>(snudd ? 'w' : 'b')
 
@@ -82,11 +112,25 @@ let status = $derived.by(() => {
     const vant = (parti.resultat === '1-0') === (parti.farge === 'w')
     return `${uavgjort ? 'Remis' : vant ? 'Du vant' : 'Du tapte'}. ${slutter[parti.slutt]}.`
   }
+  if (stopp) return 'Se på trekket en gang til'
   if (tenker) return 'Stockfish tenker'
   return minTur ? 'Din tur' : 'Venter på Stockfish'
 })
 
+function tilPil(uci: string): { fra: string; til: string | null } {
+  const { from, to } = delUci(uci)
+  return { fra: from, til: to }
+}
+
+function nullstillVeiledning() {
+  stopp = null
+  forklaring = null
+  fasit = null
+  hint = null
+}
+
 function ta(p: Parti) {
+  if (p.id !== parti?.id || p.trekk.length !== trekk.length) nullstillVeiledning()
   parti = p
   vist = p.trekk.length
 }
@@ -114,6 +158,97 @@ async function forsøk(jobb: () => Promise<void>) {
 async function hentPåNytt(id: number) {
   const lagret = await hentParti(id)
   if (parti?.id === id) ta(lagret)
+}
+
+async function sjekkTrekket(): Promise<boolean> {
+  const p = parti
+  if (!p || p.resultat || innstillinger.varsel === 'av' || !p.trekk.length || erMinTur(p)) return false
+  tenker = true
+  try {
+    const f = await vurder(p.id, p.trekk.length, innstillinger.varsel)
+    if (!f || parti?.id !== p.id || parti.resultat) return false
+    stopp = f
+    visForklaring(f)
+    return true
+  } catch (e) {
+    if (!(e instanceof ApiFeil) || e.kode !== 409) {
+      feil = `Trekket ble ikke vurdert. ${e instanceof Error ? e.message : ''}`
+    }
+    return false
+  } finally {
+    if (parti?.id === p.id) tenker = false
+  }
+}
+
+async function visForklaring(f: Feil) {
+  const svar = await forklar(f.id, innstillinger.claude).catch(
+    (): Forklaring => ({ tekst: 'Forklaringen kunne ikke hentes.', kilde: 'motor' }),
+  )
+  if (stopp?.id === f.id) forklaring = svar
+}
+
+function prøvIgjen() {
+  const f = stopp
+  const p = parti
+  if (!f || !p) return
+  venter = true
+  forsøk(async () => {
+    try {
+      const tilbake = await angre(f.id, p.trekk.length)
+      if (parti?.id === p.id) ta(tilbake)
+    } catch (e) {
+      await hentPåNytt(p.id).catch(() => {})
+      throw e
+    } finally {
+      venter = false
+    }
+  })
+}
+
+function spillVidere() {
+  nullstillVeiledning()
+  vist = trekk.length
+  forsøk(motorSpiller)
+}
+
+function visFasit() {
+  const f = stopp
+  if (!f) return
+  forsøk(async () => {
+    const svar = await hentFasit(f.id)
+    if (stopp?.id !== f.id) return
+    fasit = svar
+    vist = f.nr
+  })
+}
+
+function giHint() {
+  const p = parti
+  if (!p || !kanFlytte) return
+  if (hint?.vedTrekk === p.trekk.length) {
+    hint = { ...hint, alt: true }
+    return
+  }
+  henterHint = true
+  forsøk(async () => {
+    try {
+      const svar = await hentHint(p.id, p.trekk.length)
+      if (parti?.id === p.id && parti.trekk.length === p.trekk.length) {
+        hint = { fasit: svar, vedTrekk: p.trekk.length, alt: false }
+      }
+    } finally {
+      henterHint = false
+    }
+  })
+}
+
+function endreInnstillinger(i: Innstillinger) {
+  innstillinger = i
+  lagreInnstillinger(i)
+}
+
+function erMinTur(p: Parti): boolean {
+  return (p.trekk.length % 2 === 0 ? 'w' : 'b') === p.farge
 }
 
 async function motorSpiller() {
@@ -156,6 +291,7 @@ function flytt(uci: string) {
     } finally {
       venter = false
     }
+    if (parti?.id !== p.id || (await sjekkTrekket())) return
     await motorSpiller()
   })
 }
@@ -196,7 +332,7 @@ function bla(til: number) {
 }
 
 function tast(e: KeyboardEvent) {
-  if (velgerNytt || e.ctrlKey || e.altKey || e.metaKey) return
+  if (velgerNytt || stiller || e.ctrlKey || e.altKey || e.metaKey) return
   if (e.target instanceof HTMLInputElement) return
   if (e.key === 'ArrowLeft') bla(vist - 1)
   else if (e.key === 'ArrowRight') bla(vist + 1)
@@ -204,6 +340,7 @@ function tast(e: KeyboardEvent) {
   else if (e.key === 'End') bla(trekk.length)
   else if (e.key === 'f') snudd = !snudd
   else if (e.key === 'm') byttLyd()
+  else if (e.key === 'h') giHint()
   else return
   e.preventDefault()
 }
@@ -222,6 +359,7 @@ forsøk(async () => {
   ta(p)
   styrke = p.styrke
   snudd = p.farge === 'b'
+  if (await sjekkTrekket()) return
   await motorSpiller()
 })
 </script>
@@ -246,7 +384,7 @@ forsøk(async () => {
 <main>
   <section class="bord" aria-label="Partiet">
     {@render spiller(øverst)}
-    <Brett {fen} {snudd} {kanFlytte} {lovlige} {siste} sjakk={kongeISjakk} {flytt} />
+    <Brett {fen} {snudd} {kanFlytte} {lovlige} {siste} sjakk={kongeISjakk} {pil} {flytt} />
     {@render spiller(øverst === 'w' ? 'b' : 'w')}
   </section>
 
@@ -266,10 +404,26 @@ forsøk(async () => {
     {#if feil}
       <div class="feil" role="alert">
         <span>{feil}</span>
-        {#if parti && !parti.resultat && !minTur}
+        {#if parti && !parti.resultat && !minTur && !stopp && !tenker}
           <button type="button" onclick={() => forsøk(motorSpiller)}>Prøv igjen</button>
         {/if}
       </div>
+    {/if}
+    {#if stopp}
+      <Feilpanel
+        feil={stopp}
+        {forklaring}
+        {fasit}
+        opptatt={venter}
+        {prøvIgjen}
+        {spillVidere}
+        {visFasit}
+      />
+    {/if}
+    {#if hint && nå && kanFlytte}
+      <p class="hint" role="note">
+        {hint.alt ? `Stockfish ville spilt ${hint.fasit.san}.` : `Se på brikken på ${delUci(hint.fasit.uci).from}.`}
+      </p>
     {/if}
     <ol bind:this={liste} aria-label="Trekk">
       {#each par as p (p.nr)}
@@ -299,6 +453,10 @@ forsøk(async () => {
         <button type="button" onclick={() => { bekrefter = false }}>Spill videre</button>
       {:else}
         <button type="button" class="hoved" onclick={() => { velgerNytt = true }}>Nytt parti</button>
+        <button type="button" disabled={!kanFlytte || henterHint || hint?.alt} onclick={giHint}>
+          {hint && !hint.alt ? 'Vis trekket' : 'Hint'}
+        </button>
+        <button type="button" onclick={() => { stiller = true }}>Veiledning</button>
         <button type="button" onclick={() => { snudd = !snudd }}>Snu brettet</button>
         <button type="button" disabled={!parti || !!parti.resultat || venter} onclick={() => { bekrefter = true }}>
           Gi opp
@@ -307,6 +465,10 @@ forsøk(async () => {
     </div>
   </aside>
 </main>
+
+{#if stiller}
+  <Veiledningsvalg valg={innstillinger} endre={endreInnstillinger} lukk={() => { stiller = false }} />
+{/if}
 
 {#if velgerNytt}
   <NyttParti
@@ -434,6 +596,12 @@ h1 {
   padding: 12px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--fare) 22%, var(--flate));
+}
+.hint {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--flate-høy);
 }
 ol {
   flex: 1;

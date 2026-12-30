@@ -162,6 +162,7 @@ test('brikken begynner å flytte seg innen grensen i 95 av 100 trekk', async ({ 
     })
     await r.fulfill({ json: svar })
   })
+  await page.addInitScript(() => localStorage.setItem('veiledning', '{"varsel":"av"}'))
   await page.addInitScript(() => {
     const w = window as unknown as { tider: number[]; følg: string | null }
     w.tider = []

@@ -12,6 +12,43 @@ type Rad = {
   slutt: Slutt | null
 }
 
+export type LagretFeil = {
+  id: number
+  partiId: number
+  nr: number
+  uci: string
+  san: string
+  fen: string
+  vinnFør: number
+  vinnEtter: number
+  beste: string[]
+  svar: string[]
+  forklaring: string | null
+  kilde: 'claude' | 'motor' | null
+  angret: boolean
+}
+
+const feilfelt =
+  'id, parti_id, nr, uci, san, fen, vinn_for, vinn_etter, beste, svar, forklaring, kilde, angret'
+
+function lesFeil(rad: Record<string, unknown>): LagretFeil {
+  return {
+    id: Number(rad.id),
+    partiId: Number(rad.parti_id),
+    nr: Number(rad.nr),
+    uci: String(rad.uci),
+    san: String(rad.san),
+    fen: String(rad.fen),
+    vinnFør: Number(rad.vinn_for),
+    vinnEtter: Number(rad.vinn_etter),
+    beste: String(rad.beste).split(' ').filter(Boolean),
+    svar: String(rad.svar).split(' ').filter(Boolean),
+    forklaring: rad.forklaring as string | null,
+    kilde: rad.kilde as LagretFeil['kilde'],
+    angret: rad.angret === 1,
+  }
+}
+
 export class Lager {
   readonly #db: DatabaseSync
   readonly #mappe: string
@@ -41,6 +78,23 @@ export class Lager {
         fen TEXT NOT NULL,
         tid TEXT NOT NULL,
         PRIMARY KEY (parti_id, nr)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS feil (
+        id INTEGER PRIMARY KEY,
+        parti_id INTEGER NOT NULL REFERENCES parti (id),
+        nr INTEGER NOT NULL,
+        uci TEXT NOT NULL,
+        san TEXT NOT NULL,
+        fen TEXT NOT NULL,
+        vinn_for REAL NOT NULL,
+        vinn_etter REAL NOT NULL,
+        beste TEXT NOT NULL,
+        svar TEXT NOT NULL,
+        forklaring TEXT,
+        kilde TEXT,
+        angret INTEGER NOT NULL DEFAULT 0,
+        tid TEXT NOT NULL,
+        UNIQUE (parti_id, nr, uci)
       ) STRICT;
     `)
   }
@@ -86,6 +140,61 @@ export class Lager {
     this.#db
       .prepare('UPDATE parti SET resultat = ?, slutt = ?, avsluttet = ? WHERE id = ? AND resultat IS NULL')
       .run(resultat, slutt, new Date().toISOString(), id)
+  }
+
+  lagreFeil(f: Omit<LagretFeil, 'id' | 'forklaring' | 'kilde' | 'angret'>): LagretFeil {
+    const rad = this.#db
+      .prepare(`
+        INSERT INTO feil (parti_id, nr, uci, san, fen, vinn_for, vinn_etter, beste, svar, tid)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id`)
+      .get(
+        f.partiId,
+        f.nr,
+        f.uci,
+        f.san,
+        f.fen,
+        f.vinnFør,
+        f.vinnEtter,
+        f.beste.join(' '),
+        f.svar.join(' '),
+        new Date().toISOString(),
+      ) as { id: number }
+    return this.hentFeil(rad.id) as LagretFeil
+  }
+
+  hentFeil(id: number): LagretFeil | null {
+    const rad = this.#db.prepare(`SELECT ${feilfelt} FROM feil WHERE id = ?`).get(id)
+    return rad ? lesFeil(rad) : null
+  }
+
+  finnFeil(partiId: number, nr: number, uci: string): LagretFeil | null {
+    const rad = this.#db
+      .prepare(`SELECT ${feilfelt} FROM feil WHERE parti_id = ? AND nr = ? AND uci = ?`)
+      .get(partiId, nr, uci)
+    return rad ? lesFeil(rad) : null
+  }
+
+  gjenta(id: number) {
+    this.#db.prepare('UPDATE feil SET angret = 0 WHERE id = ?').run(id)
+  }
+
+  lagreForklaring(id: number, tekst: string, kilde: string) {
+    this.#db.prepare('UPDATE feil SET forklaring = ?, kilde = ? WHERE id = ?').run(tekst, kilde, id)
+  }
+
+  taTilbake(feil: LagretFeil) {
+    this.#db.exec('BEGIN IMMEDIATE')
+    try {
+      this.#db.prepare('UPDATE feil SET angret = 1 WHERE id = ?').run(feil.id)
+      this.#db
+        .prepare('DELETE FROM trekk WHERE parti_id = ? AND nr = ? AND uci = ?')
+        .run(feil.partiId, feil.nr, feil.uci)
+      this.#db.exec('COMMIT')
+    } catch (e) {
+      this.#db.exec('ROLLBACK')
+      throw e
+    }
   }
 
   async sikkerhetskopier(dag = new Date().toISOString().slice(0, 10), behold = 14): Promise<string> {

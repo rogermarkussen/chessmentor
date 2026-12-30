@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 import { gjørTrekk, type Parti, spillAv, styrkeMaks, styrkeMin, vurderSlutt } from '../felles/parti.ts'
 import type { Lager } from './lager.ts'
+import type { Veileder } from './veileder.ts'
 
 const typer: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -36,7 +37,7 @@ async function lesJson(inn: IncomingMessage): Promise<Record<string, unknown>> {
   throw new Avvist(400, 'Ugyldig JSON')
 }
 
-export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
+export function lagTjener(dist: string, lager: Lager, motor: Spiller, veileder?: Veileder): Server {
   const iGang = (id: number, antall: unknown): Parti => {
     const parti = lager.hent(id)
     if (!parti) throw new Avvist(404, 'Partiet finnes ikke')
@@ -45,6 +46,11 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
       throw new Avvist(409, 'Partiet har endret seg i et annet vindu')
     }
     return parti
+  }
+
+  const trener = (): Veileder => {
+    if (!veileder) throw new Avvist(503, 'Veiledningen er ikke tilgjengelig')
+    return veileder
   }
 
   const spill = (parti: Parti, uci: string): Parti => {
@@ -70,6 +76,19 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
     }
     if (metode !== 'POST') throw new Avvist(404, 'Finnes ikke')
     const data = await lesJson(inn)
+    const omFeil = /^\/api\/feil\/(\d+)\/(forklar|fasit|angre)$/.exec(sti)
+    if (omFeil) {
+      const feil = lager.hentFeil(Number(omFeil[1]))
+      if (!feil) throw new Avvist(404, 'Feilen finnes ikke')
+      if (omFeil[2] === 'fasit') return trener().fasit(feil)
+      if (omFeil[2] === 'forklar') return trener().forklar(feil, data.modell === true)
+      const parti = iGang(feil.partiId, data.antall)
+      if (parti.trekk.length !== feil.nr + 1 || parti.trekk[feil.nr]?.uci !== feil.uci) {
+        throw new Avvist(409, 'Trekket kan ikke tas tilbake lenger')
+      }
+      lager.taTilbake(feil)
+      return lager.hent(feil.partiId)
+    }
     if (sti === '/api/partier') {
       const { farge, styrke } = data
       if (farge !== 'w' && farge !== 'b') throw new Avvist(400, 'Ugyldig farge')
@@ -78,7 +97,7 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
       }
       return lager.nytt(farge, Number(styrke))
     }
-    const treff = /^\/api\/partier\/(\d+)\/(trekk|motortrekk|gi-opp)$/.exec(sti)
+    const treff = /^\/api\/partier\/(\d+)\/(trekk|motortrekk|gi-opp|vurder|hint)$/.exec(sti)
     if (!treff) throw new Avvist(404, 'Finnes ikke')
     const id = Number(treff[1])
     const parti = iGang(id, data.antall)
@@ -91,12 +110,23 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
       if (!minTur) throw new Avvist(409, 'Det er motstanderens tur')
       return spill(parti, String(data.uci))
     }
+    if (treff[2] === 'hint') {
+      if (!minTur) throw new Avvist(409, 'Det er motstanderens tur')
+      return trener().hint(parti)
+    }
     if (minTur) throw new Avvist(409, 'Det er din tur')
+    if (treff[2] === 'vurder') {
+      if (data.grense !== 'store' && data.grense !== 'små') throw new Avvist(400, 'Ugyldig grense')
+      if (!parti.trekk.length) return null
+      return trener().vurder(parti, data.grense)
+    }
     const uci = await motor.velgTrekk(
       parti.trekk.map((t) => t.uci),
       parti.styrke,
     )
-    return spill(iGang(id, parti.trekk.length), uci)
+    const ny = spill(iGang(id, parti.trekk.length), uci)
+    if (!ny.resultat) veileder?.varm(ny)
+    return ny
   }
 
   return createServer(async (inn, ut) => {
