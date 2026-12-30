@@ -130,7 +130,7 @@ function nullstillVeiledning() {
 }
 
 function ta(p: Parti) {
-  if (p.id !== parti?.id || p.trekk.length !== trekk.length) nullstillVeiledning()
+  if (p.resultat || p.id !== parti?.id || p.trekk.length !== trekk.length) nullstillVeiledning()
   parti = p
   vist = p.trekk.length
 }
@@ -450,7 +450,7 @@ forsøk(async () => {
     <div class="valg">
       {#if bekrefter}
         <button type="button" class="fare" onclick={giOppNå}>Ja, gi opp</button>
-        <button type="button" onclick={() => { bekrefter = false }}>Spill videre</button>
+        <button type="button" onclick={() => { bekrefter = false }}>Avbryt</button>
       {:else}
         <button type="button" class="hoved" onclick={() => { velgerNytt = true }}>Nytt parti</button>
         <button type="button" disabled={!kanFlytte || henterHint || hint?.alt} onclick={giHint}>

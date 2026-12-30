@@ -111,6 +111,13 @@ test('forklaringen godtas bare når den holder seg til linja', () => {
     'Hvit setter deg matt med Dxf7 i neste trekk.',
     'Hvit får kontroll over feltet h5 og vinner etter hvert.',
     'Vurderingen faller med 4,5 bønder etter dette trekket.',
+    'Du burde spilt g8-f6 for å hindre matt på f7.',
+    'Du måtte dekke med g8f6 for å hindre matt på f7.',
+    'Flytt springeren fra g8 til f6 for å hindre matten.',
+    'Hvit vinner ved å spille d4 i neste trekk.',
+    'Hvit svarer nå med d4 og står klart bedre.',
+    'Hvit går nå med dronningen til e5 og vinner.',
+    'Du burde heller ha dekket bonden på f7 med springeren.',
     'Hvit rokerer med O-O og står bedre i sentrum.',
   ]
   for (const tekst of dårlige) expect(finnBrudd(tekst, feil), tekst).not.toEqual([])
@@ -147,6 +154,23 @@ test('modellen får ett nytt forsøk, og så forklarer motoren', async () => {
     tekst: expect.stringContaining('Qxf7#'),
   })
   expect(lager.hentFeil(annen.id)?.forklaring).toBeNull()
+})
+
+test('en lagret forklaring fra Claude vises ikke når Claude er av', async () => {
+  const feil = lagFeil()
+  lager.lagreForklaring(feil.id, 'Trusselen mot f7 sto igjen.', 'claude')
+  const lagret = lager.hentFeil(feil.id) as LagretFeil
+  const v = new Veileder(lager, falsk, async () => '')
+  expect((await v.forklar(lagret, false)).kilde).toBe('motor')
+  expect((await v.forklar(lagret, true)).kilde).toBe('claude')
+})
+
+test('to vinduer som vurderer samtidig, får samme feil', async () => {
+  const p = lagParti(tabbe)
+  const v = new Veileder(lager, falsk, async () => '')
+  const [a, b] = await Promise.all([v.vurder(p, 'store'), v.vurder(p, 'store')])
+  expect(a).toMatchObject({ san: 'Nd4' })
+  expect(b).toEqual(a)
 })
 
 test('feilen blir liggende når trekket tas tilbake', async () => {

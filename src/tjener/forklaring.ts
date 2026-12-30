@@ -68,7 +68,13 @@ ${linje.map((t, i) => `${i + 1}. ${beskriv(t)}`).join('\n')}`,
 const trekkmønster =
   /(?<![\p{L}\d])(?:O-O(?:-O)?|0-0(?:-0)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][18]=[QRBN])[+#]?/gu
 const norsk = /(?<![\p{L}\d])[SDLT][a-h]?[1-8]?x?[a-h][1-8]/gu
-const felt = /(?<![\p{L}\d=-])[a-h][1-8](?![\d=])/gu
+const felt = /(?<![\p{L}=])[a-h][1-8](?![\d=])/gu
+const fraTil = /([a-h][1-8])\s*(?:-|–|→|x|til)?\s*([a-h][1-8])/gu
+const nyttFelt = /(?<!\p{L})til\s+(?:feltet\s+)?([a-h][1-8])/giu
+const bondetrekk =
+  /(?<!\p{L})(?:spill(?:e|er|te)?|spilt|svare?r?|svarte|trekket|kommer|følger|flytte?r?)\s+(?:(?:nå|så|da|deretter)\s+)?(?:med\s+)?([a-h][1-8])/giu
+const råd =
+  /(?<!\p{L})(?:burde|heller|i stedet|istedenfor|skulle du|du skulle|kunne du|du kunne|bedre å|beste trekk\p{L}*)(?!\p{L})/giu
 
 export function finnBrudd(tekst: string, feil: LagretFeil): string[] {
   const { trekk, linje, etter } = utspill(feil)
@@ -87,6 +93,14 @@ export function finnBrudd(tekst: string, feil: LagretFeil): string[] {
   for (const [t] of tekst.matchAll(norsk)) brudd.push(`${t} har feil skrivemåte`)
   const uten = tekst.replace(trekkmønster, ' ').replace(norsk, ' ')
   for (const [t] of uten.matchAll(felt)) if (!felter.has(t)) brudd.push(`${t} har ikke noe med linja å gjøre`)
+  const mål = new Set<string>(alle.map((t) => t.to))
+  const par = new Set(alle.map((t) => t.from + t.to))
+  for (const [t, fra, til] of uten.matchAll(fraTil))
+    if (!par.has(`${fra}${til}`)) brudd.push(`${t} er ikke i linja`)
+  for (const [t, til] of uten.matchAll(nyttFelt)) if (!mål.has(til ?? '')) brudd.push(`${t} er ikke i linja`)
+  for (const [t, til] of uten.matchAll(bondetrekk))
+    if (!lov.has(til ?? '')) brudd.push(`${t} er ikke i linja`)
+  for (const [t] of tekst.matchAll(råd)) brudd.push(`«${t}» foreslår et annet trekk`)
   if (/[-+]?\d+[.,]\d+|\d+\s?%/.test(tekst)) brudd.push('oppgir en tallvurdering')
   return [...new Set(brudd)]
 }

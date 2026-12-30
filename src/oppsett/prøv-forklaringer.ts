@@ -27,6 +27,7 @@ const mappe = mkdtempSync(join(tmpdir(), 'chessmentor-prøve-'))
 const lager = new Lager(mappe)
 const motor = new Motor(motorSti())
 let avviste = 0
+let feilene = 0
 const veileder = new Veileder(lager, motor, spørClaude)
 const start = Date.now()
 const svar = await Promise.all(
@@ -41,6 +42,7 @@ const svar = await Promise.all(
     const feil = parti && (await veileder.vurder(parti, 'små'))
     const lagret = feil && lager.hentFeil(feil.id)
     if (!feil || !lagret) return `${p}\n  ingen feil funnet`
+    feilene++
     const f = await veileder.forklar(lagret, true)
     if (f.kilde === 'motor') avviste++
     const fasit = veileder.fasit(lagret)
@@ -49,7 +51,7 @@ const svar = await Promise.all(
 )
 console.log(svar.join('\n\n'))
 console.log(
-  `\n${avviste} av ${partier.length} fikk motorens forklaring. ${((Date.now() - start) / 1000).toFixed(0)} s`,
+  `\n${avviste} av ${feilene} feil fikk motorens forklaring. ${((Date.now() - start) / 1000).toFixed(0)} s`,
 )
 motor.stopp()
 lager.lukk()

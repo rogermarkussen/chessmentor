@@ -50,6 +50,16 @@ test('varselet står der etter ny lasting', async ({ page }) => {
   await expect(panel(page)).toContainText('Nd4 svekker stillingen')
 })
 
+test('varselet forsvinner når Roger gir opp', async ({ page }) => {
+  lagParti('b', `${førTabbe} c6d4`)
+  await page.goto('/')
+  await expect(panel(page)).toBeVisible()
+  await page.getByRole('button', { name: 'Gi opp' }).click()
+  await page.getByRole('button', { name: 'Ja, gi opp' }).click()
+  await expect(status(page)).toContainText('Du ga opp')
+  await expect(panel(page)).toHaveCount(0)
+})
+
 test('forklaringen forkastes når modellen foreslår egne trekk', async ({ page }) => {
   lagParti('w', 'e2e4 e7e5 g1h3 g8f6')
   await page.addInitScript(() => localStorage.setItem('veiledning', '{"varsel":"små"}'))

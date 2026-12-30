@@ -143,12 +143,12 @@ export class Lager {
   }
 
   lagreFeil(f: Omit<LagretFeil, 'id' | 'forklaring' | 'kilde' | 'angret'>): LagretFeil {
-    const rad = this.#db
+    this.#db
       .prepare(`
         INSERT INTO feil (parti_id, nr, uci, san, fen, vinn_for, vinn_etter, beste, svar, tid)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        RETURNING id`)
-      .get(
+        ON CONFLICT (parti_id, nr, uci) DO NOTHING`)
+      .run(
         f.partiId,
         f.nr,
         f.uci,
@@ -159,8 +159,8 @@ export class Lager {
         f.beste.join(' '),
         f.svar.join(' '),
         new Date().toISOString(),
-      ) as { id: number }
-    return this.hentFeil(rad.id) as LagretFeil
+      )
+    return this.finnFeil(f.partiId, f.nr, f.uci) as LagretFeil
   }
 
   hentFeil(id: number): LagretFeil | null {

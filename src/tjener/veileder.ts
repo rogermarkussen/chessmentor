@@ -77,8 +77,8 @@ export class Veileder {
   }
 
   forklar(feil: LagretFeil, medModell: boolean): Promise<Forklaring> {
-    if (feil.forklaring && feil.kilde) return Promise.resolve({ tekst: feil.forklaring, kilde: feil.kilde })
     if (!medModell) return Promise.resolve({ tekst: motorForklaring(feil), kilde: 'motor' })
+    if (feil.forklaring && feil.kilde) return Promise.resolve({ tekst: feil.forklaring, kilde: feil.kilde })
     const pågår = this.#forklarer.get(feil.id)
     if (pågår) return pågår
     const jobb = this.#spørModellen(feil).finally(() => this.#forklarer.delete(feil.id))
