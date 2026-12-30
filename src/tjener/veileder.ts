@@ -9,7 +9,7 @@ import {
   type Vurdering,
   vinnersjanse,
 } from '../felles/veiledning.ts'
-import { finnBrudd, lagBestilling, motorForklaring } from './forklaring.ts'
+import { fyllUt, lagBestilling, motorForklaring } from './forklaring.ts'
 import type { Lager, LagretFeil } from './lager.ts'
 
 export type Analytiker = { analyser(uci: readonly string[]): Promise<Vurdering> }
@@ -90,14 +90,14 @@ export class Veileder {
     const { system, bestilling } = lagBestilling(feil)
     let tillegg = ''
     for (let forsøk = 0; forsøk < 2; forsøk++) {
-      let tekst: string
+      let svar: string
       try {
-        tekst = (await this.#modell(system, bestilling + tillegg)).trim()
+        svar = (await this.#modell(system, bestilling + tillegg)).trim()
       } catch (e) {
         console.error('Språkmodellen svarte ikke:', e instanceof Error ? e.message : e)
         break
       }
-      const brudd = finnBrudd(tekst, feil)
+      const { tekst, brudd } = fyllUt(svar, feil)
       if (!brudd.length) {
         this.#lager.lagreForklaring(feil.id, tekst, 'claude')
         return { tekst, kilde: 'claude' }

@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gjørTrekk, spillAv } from '../felles/parti.ts'
-import { finnBrudd } from '../tjener/forklaring.ts'
 import { Lager } from '../tjener/lager.ts'
 import { Motor } from '../tjener/motor.ts'
 import { spørClaude } from '../tjener/språkmodell.ts'
@@ -46,7 +45,7 @@ const svar = await Promise.all(
     const f = await veileder.forklar(lagret, true)
     if (f.kilde === 'motor') avviste++
     const fasit = veileder.fasit(lagret)
-    return `${feil.san}: ${feil.vinnFør.toFixed(0)} → ${feil.vinnEtter.toFixed(0)} %, best ${fasit.san}, svar ${lagret.svar.slice(0, 5).join(' ')}\n  [${f.kilde}] ${f.tekst}\n  brudd: ${finnBrudd(f.tekst, lagret).join(', ') || 'ingen'}`
+    return `${feil.san}: ${feil.vinnFør.toFixed(0)} → ${feil.vinnEtter.toFixed(0)} %, best ${fasit.san}, svar ${lagret.svar.slice(0, 5).join(' ')}\n  [${f.kilde}] ${f.tekst}`
   }),
 )
 console.log(svar.join('\n\n'))

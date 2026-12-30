@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { gjørTrekk, type Parti, spillAv } from '../src/felles/parti.ts'
 import { type Vurdering, vinnersjanse } from '../src/felles/veiledning.ts'
-import { finnBrudd, lagBestilling, motorForklaring } from '../src/tjener/forklaring.ts'
+import { fyllUt, lagBestilling } from '../src/tjener/forklaring.ts'
 import { Lager, type LagretFeil } from '../src/tjener/lager.ts'
 import { lesVurdering, Motor } from '../src/tjener/motor.ts'
 import { motorSti } from '../src/tjener/stier.ts'
@@ -102,44 +102,23 @@ test('grensen avgjør om mindre feil stopper partiet', async () => {
   expect(await v.vurder(p, 'små')).toMatchObject({ san: 'g4' })
 })
 
-test('forklaringen godtas bare når den holder seg til linja', () => {
+test('trekkene settes inn av appen, og modellen får ikke skrive dem selv', () => {
   const feil = lagFeil()
-  expect(finnBrudd('Du lot trusselen mot f7 stå, så hvit setter matt med Qxf7#.', feil)).toEqual([])
+  expect(fyllUt('Etter {0} slår dronningen bonden med {1}.', feil)).toEqual({
+    tekst: 'Etter Nd4 slår dronningen bonden med Qxf7#.',
+    brudd: [],
+  })
   const dårlige = [
-    'Du burde heller spilt Nf6 for å dekke mot trusselen.',
-    'Hvit kan nå spille Bxf7+ og vinne en bonde med sjakk.',
-    'Hvit setter deg matt med Dxf7 i neste trekk.',
-    'Hvit får kontroll over feltet h5 og vinner etter hvert.',
-    'Vurderingen faller med 4,5 bønder etter dette trekket.',
-    'Du burde spilt g8-f6 for å hindre matt på f7.',
-    'Du måtte dekke med g8f6 for å hindre matt på f7.',
-    'Flytt springeren fra g8 til f6 for å hindre matten.',
-    'Hvit vinner ved å spille d4 i neste trekk.',
-    'Hvit kan spille 4. d4 og vinne partiet.',
+    'Hvit svarer {1}, men Nf6 hadde stoppet matten.',
     'Hvit vinner med d4 i neste trekk.',
-    'Hvit truer matt, og d4 kommer uansett snart.',
-    'Hvit svarer nå med d4 og står klart bedre.',
-    'Hvit går nå med dronningen til e5 og vinner.',
-    'Du burde heller ha dekket bonden på f7 med springeren.',
-    'Hvit rokerer med O-O og står bedre i sentrum.',
+    'Hvit svarer Bxf7+ og vinner en bonde.',
+    'Hvit får kontroll over feltet h5 etter {1}.',
+    'Hvit rokerer med O-O og står bedre.',
+    'Vurderingen faller med 4,5 bønder etter {1}.',
+    'Du burde dekket bonden før {1} kom.',
+    'Hvit følger opp med {2} og vinner partiet.',
   ]
-  for (const tekst of dårlige) expect(finnBrudd(tekst, feil), tekst).not.toEqual([])
-})
-
-test('forklaringen kan vise til felter i stillingen', () => {
-  const feil = lagFeil()
-  const gode = [
-    'Bonden på f7 er bare dekket av kongen, og løperen på c4 støtter Qxf7#.',
-    'Dronningen på f3 og løperen på c4 sikter begge mot f7.',
-    'Springeren gikk fra c6 til d4, og hvit truet allerede bonden på f7.',
-    'Hvit har brikker på c4, e4 og f3, og setter deg matt.',
-  ]
-  for (const tekst of gode) expect(finnBrudd(tekst, feil), tekst).toEqual([])
-})
-
-test('motorens egen forklaring består den samme kontrollen', () => {
-  const feil = lagFeil()
-  expect(finnBrudd(motorForklaring(feil), feil)).toEqual([])
+  for (const svar of dårlige) expect(fyllUt(svar, feil).brudd, svar).not.toEqual([])
 })
 
 test('bestillingen røper ikke det beste trekket og har bare stilling og trekk', () => {
@@ -151,8 +130,8 @@ test('bestillingen røper ikke det beste trekket og har bare stilling og trekk',
 test('modellen får ett nytt forsøk, og så forklarer motoren', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const feil = lagFeil()
-  const lovlig = 'Trusselen mot f7 sto igjen, og Qxf7# er matt.'
-  const svar = ['Nf6 var mye bedre enn det du spilte.', lovlig]
+  const lovlig = 'Bonden sto udekket, og Qxf7# er matt.'
+  const svar = ['Nf6 var mye bedre enn det du spilte.', 'Bonden sto udekket, og {1} er matt.']
   const bra = new Veileder(lager, falsk, async () => svar.shift() ?? '')
   expect(await bra.forklar(feil, true)).toEqual({ tekst: lovlig, kilde: 'claude' })
   expect(lager.hentFeil(feil.id)?.forklaring).toBe(lovlig)
