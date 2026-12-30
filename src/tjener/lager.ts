@@ -19,7 +19,7 @@ export class Lager {
   constructor(mappe: string) {
     mkdirSync(mappe, { recursive: true })
     this.#mappe = mappe
-    this.#db = new DatabaseSync(join(mappe, 'partier.db'))
+    this.#db = new DatabaseSync(join(mappe, 'partier.db'), { timeout: 5000 })
     this.#db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA synchronous = FULL;
