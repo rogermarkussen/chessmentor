@@ -1,3 +1,5 @@
+import type { Chess } from 'chess.js'
+
 export type Brikke = { id: number; type: string; felt: string }
 
 export function lesFen(fen: string): Map<string, string> {
@@ -51,19 +53,16 @@ export function flyttBrikker(før: Brikke[], fen: string, nesteId: () => number)
 }
 
 const verdi: Record<string, number> = { P: 1, N: 3, B: 3, R: 5, Q: 9 }
-const full: Record<string, number> = { P: 8, N: 2, B: 2, R: 2, Q: 1 }
 
-export function materiell(fen: string): { tatt: { w: string[]; b: string[] }; fordel: number } {
-  const antall: Record<string, number> = {}
-  for (const t of lesFen(fen).values()) antall[t] = (antall[t] ?? 0) + 1
+export function materiell(sjakk: Chess): { tatt: { w: string[]; b: string[] }; fordel: number } {
   const tatt: { w: string[]; b: string[] } = { w: [], b: [] }
-  let fordel = 0
-  for (const type of ['Q', 'R', 'B', 'N', 'P']) {
-    const w = antall[`w${type}`] ?? 0
-    const b = antall[`b${type}`] ?? 0
-    fordel += (w - b) * (verdi[type] ?? 0)
-    for (let i = b; i < (full[type] ?? 0); i++) tatt.w.push(`b${type}`)
-    for (let i = w; i < (full[type] ?? 0); i++) tatt.b.push(`w${type}`)
+  for (const t of sjakk.history({ verbose: true })) {
+    if (t.captured) tatt[t.color].push((t.color === 'w' ? 'b' : 'w') + t.captured.toUpperCase())
   }
+  const rang = (b: string) => 'QRBNP'.indexOf(b.charAt(1))
+  tatt.w.sort((a, b) => rang(a) - rang(b))
+  tatt.b.sort((a, b) => rang(a) - rang(b))
+  let fordel = 0
+  for (const b of lesFen(sjakk.fen()).values()) fordel += (verdi[b.charAt(1)] ?? 0) * (b[0] === 'w' ? 1 : -1)
   return { tatt, fordel }
 }

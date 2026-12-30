@@ -31,6 +31,7 @@ export function spillAv(trekk: readonly { uci: string }[]): Chess {
 
 export function gjørTrekk(sjakk: Chess, uci: string): Trekk {
   const t = sjakk.move(delUci(uci))
+  if (t.lan !== uci) throw new Error(`Ugyldig trekk: ${uci}`)
   return { uci: t.lan, san: t.san, fen: sjakk.fen() }
 }
 

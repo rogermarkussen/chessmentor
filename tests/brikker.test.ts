@@ -38,7 +38,14 @@ test('bonden beholder identiteten når den forvandles', () => {
 })
 
 test('materiellet telles', () => {
-  const { tatt, fordel } = materiell(spillAv([{ uci: 'e2e4' }, { uci: 'd7d5' }, { uci: 'e4d5' }]).fen())
+  const { tatt, fordel } = materiell(spillAv([{ uci: 'e2e4' }, { uci: 'd7d5' }, { uci: 'e4d5' }]))
   expect(tatt).toEqual({ w: ['bP'], b: [] })
   expect(fordel).toBe(1)
+})
+
+test('en forvandlet bonde telles ikke som tatt', () => {
+  const uci = 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6 b7a8n'.split(' ').map((u) => ({ uci: u }))
+  const { tatt, fordel } = materiell(spillAv(uci))
+  expect(tatt).toEqual({ w: ['bR', 'bB', 'bP', 'bP'], b: [] })
+  expect(fordel).toBe(12)
 })

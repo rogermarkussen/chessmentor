@@ -45,10 +45,13 @@ test('avviser ulovlige trekk, feil tur og gamle vinduer', async () => {
   await medTjener('e7e5', async (base) => {
     const { data: p } = await post(base, '/api/partier', { farge: 'w', styrke: 1600 })
     expect((await post(base, `/api/partier/${p.id}/trekk`, { uci: 'e2e5', antall: 0 })).kode).toBe(422)
+    expect((await post(base, `/api/partier/${p.id}/trekk`, { uci: 'e2e4q', antall: 0 })).kode).toBe(422)
     expect((await post(base, `/api/partier/${p.id}/motortrekk`, { antall: 0 })).kode).toBe(409)
     expect((await post(base, `/api/partier/${p.id}/trekk`, { uci: 'e2e4', antall: 0 })).kode).toBe(200)
     expect((await post(base, `/api/partier/${p.id}/trekk`, { uci: 'e7e5', antall: 1 })).kode).toBe(409)
     expect((await post(base, `/api/partier/${p.id}/motortrekk`, { antall: 0 })).kode).toBe(409)
+    expect((await post(base, `/api/partier/${p.id}/gi-opp`, { antall: 0 })).kode).toBe(409)
+    expect((await post(base, `/api/partier/${p.id}/gi-opp`, {})).kode).toBe(409)
     const r = await post(base, `/api/partier/${p.id}/motortrekk`, { antall: 1 })
     expect(r.data.trekk.map((t) => t.san)).toEqual(['e4', 'e5'])
   })

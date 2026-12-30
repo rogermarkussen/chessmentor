@@ -13,7 +13,7 @@ import {
   styrkeMaks,
   vurderSlutt,
 } from '../felles/parti.ts'
-import { giOpp, hentMotortrekk, hentSiste, nyttParti, sendTrekk } from './api.ts'
+import { ApiFeil, giOpp, hentMotortrekk, hentParti, hentSiste, nyttParti, sendTrekk } from './api.ts'
 import Brett from './komponenter/Brett.svelte'
 import NyttParti from './komponenter/NyttParti.svelte'
 
@@ -62,7 +62,7 @@ let par = $derived(
     svart: i * 2 + 2,
   })),
 )
-let stoff = $derived(materiell(fen))
+let stoff = $derived(materiell(sjakk))
 let øverst = $derived<Farge>(snudd ? 'w' : 'b')
 
 const slutter: Record<Slutt, string> = {
@@ -98,6 +98,11 @@ async function forsøk(jobb: () => Promise<void>) {
   }
 }
 
+async function hentPåNytt(id: number) {
+  const lagret = await hentParti(id)
+  if (parti?.id === id) ta(lagret)
+}
+
 async function motorSpiller() {
   const p = parti
   if (!p || p.resultat || (p.trekk.length % 2 === 0 ? 'w' : 'b') === p.farge) return
@@ -105,6 +110,9 @@ async function motorSpiller() {
   try {
     const ny = await hentMotortrekk(p.id, p.trekk.length)
     if (parti?.id === p.id && !parti.resultat) ta(ny)
+  } catch (e) {
+    if (!(e instanceof ApiFeil) || e.kode !== 409) throw e
+    await hentPåNytt(p.id)
   } finally {
     if (parti?.id === p.id) tenker = false
   }
@@ -125,6 +133,7 @@ function flytt(uci: string) {
       parti = lagret
     } catch (e) {
       if (parti?.id === p.id) ta(før)
+      await hentPåNytt(p.id).catch(() => {})
       throw e
     } finally {
       venter = false
@@ -149,8 +158,15 @@ function giOppNå() {
   const p = parti
   if (!p) return
   forsøk(async () => {
-    ta(await giOpp(p.id))
-    tenker = false
+    try {
+      const ferdig = await giOpp(p.id, p.trekk.length)
+      if (parti?.id !== p.id) return
+      ta(ferdig)
+      tenker = false
+    } catch (e) {
+      await hentPåNytt(p.id).catch(() => {})
+      throw e
+    }
   })
 }
 

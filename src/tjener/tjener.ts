@@ -41,7 +41,7 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
     const parti = lager.hent(id)
     if (!parti) throw new Avvist(404, 'Partiet finnes ikke')
     if (parti.resultat) throw new Avvist(409, 'Partiet er ferdig')
-    if (antall !== undefined && antall !== parti.trekk.length) {
+    if (antall !== parti.trekk.length) {
       throw new Avvist(409, 'Partiet har endret seg i et annet vindu')
     }
     return parti
@@ -62,6 +62,12 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
   const api = async (metode: string, sti: string, inn: IncomingMessage): Promise<unknown> => {
     if (metode === 'GET' && sti === '/api/helse') return { ok: true, app: 'chessmentor' }
     if (metode === 'GET' && sti === '/api/partier/siste') return lager.siste()
+    const ett = /^\/api\/partier\/(\d+)$/.exec(sti)
+    if (metode === 'GET' && ett) {
+      const parti = lager.hent(Number(ett[1]))
+      if (!parti) throw new Avvist(404, 'Partiet finnes ikke')
+      return parti
+    }
     if (metode !== 'POST') throw new Avvist(404, 'Finnes ikke')
     const data = await lesJson(inn)
     if (sti === '/api/partier') {
