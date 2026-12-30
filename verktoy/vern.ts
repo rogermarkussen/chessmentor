@@ -9,9 +9,14 @@ function skript(rev: string): string {
 
 export function svekkelser(base: string, sha: string): string[] {
   const funn: string[] = []
-  for (const linje of git('diff', '--no-renames', '--numstat', base, sha).split('\n').filter(Boolean)) {
-    const [, fjernet, fil = ''] = linje.split('\t')
+  const slettet = new Set(
+    git('diff', '--no-renames', '--name-only', '--diff-filter=D', '-z', base, sha).split('\0'),
+  )
+  for (const linje of git('diff', '--no-renames', '--numstat', '-z', base, sha).split('\0').filter(Boolean)) {
+    const [, fjernet, ...rest] = linje.split('\t')
+    const fil = rest.join('\t')
     if (vernet.test(fil)) funn.push(`${fil} er en del av sperrene`)
+    else if (/^(tests|e2e)\//.test(fil) && slettet.has(fil)) funn.push(`${fil} er slettet`)
     else if (/^(tests|e2e)\//.test(fil) && fjernet !== '0')
       funn.push(`${fil} har fått fjernet ${fjernet} linjer`)
   }
