@@ -112,7 +112,7 @@ export function lagTjener(dist: string, lager: Lager, motor: Spiller): Server {
         svar(200, await api(inn.method ?? 'GET', sti, inn))
         return
       }
-      const fil = normalize(sti === '/' ? '/index.html' : sti)
+      const fil = normalize(sti === '/' || sti === '/chessmentor' ? '/index.html' : sti)
       const innhold = await readFile(join(dist, fil)).catch(() => {
         throw new Avvist(404, 'Finnes ikke')
       })

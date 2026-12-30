@@ -16,6 +16,7 @@ import {
 import { ApiFeil, giOpp, hentMotortrekk, hentParti, hentSiste, nyttParti, sendTrekk } from './api.ts'
 import Brett from './komponenter/Brett.svelte'
 import NyttParti from './komponenter/NyttParti.svelte'
+import { hvilkenLyd, spillLyd } from './lyd.ts'
 
 let parti = $state.raw<Parti | null>(null)
 let vist = $state(0)
@@ -27,6 +28,7 @@ let tenker = $state(false)
 let venter = $state(false)
 let feil = $state<string | null>(null)
 let liste = $state<HTMLOListElement>()
+let lyd = $state(localStorage.getItem('lyd') !== 'av')
 
 let trekk = $derived(parti?.trekk ?? [])
 let nå = $derived(vist === trekk.length)
@@ -89,6 +91,17 @@ function ta(p: Parti) {
   vist = p.trekk.length
 }
 
+function hør(p: Parti, nr = p.trekk.length) {
+  const t = p.trekk[nr - 1]
+  if (lyd && t) spillLyd(hvilkenLyd(t.san, p.resultat !== null && nr === p.trekk.length))
+}
+
+function byttLyd() {
+  lyd = !lyd
+  localStorage.setItem('lyd', lyd ? 'på' : 'av')
+  if (lyd) spillLyd('trekk')
+}
+
 async function forsøk(jobb: () => Promise<void>) {
   try {
     feil = null
@@ -109,7 +122,10 @@ async function motorSpiller() {
   tenker = true
   try {
     const ny = await hentMotortrekk(p.id, p.trekk.length)
-    if (parti?.id === p.id && !parti.resultat) ta(ny)
+    if (parti?.id === p.id && !parti.resultat) {
+      ta(ny)
+      hør(ny)
+    }
   } catch (e) {
     if (!(e instanceof ApiFeil) || e.kode !== 409) throw e
     await hentPåNytt(p.id)
@@ -124,7 +140,9 @@ function flytt(uci: string) {
   const før = p
   const s = spillAv(p.trekk)
   const t = gjørTrekk(s, uci)
-  ta({ ...p, ...vurderSlutt(s), trekk: [...p.trekk, t] })
+  const etter = { ...p, ...vurderSlutt(s), trekk: [...p.trekk, t] }
+  ta(etter)
+  hør(etter)
   venter = true
   forsøk(async () => {
     try {
@@ -171,7 +189,9 @@ function giOppNå() {
 }
 
 function bla(til: number) {
-  vist = Math.max(0, Math.min(trekk.length, til))
+  const nytt = Math.max(0, Math.min(trekk.length, til))
+  if (parti && nytt === vist + 1) hør(parti, nytt)
+  vist = nytt
 }
 
 function tast(e: KeyboardEvent) {
@@ -182,6 +202,7 @@ function tast(e: KeyboardEvent) {
   else if (e.key === 'Home') bla(0)
   else if (e.key === 'End') bla(trekk.length)
   else if (e.key === 'f') snudd = !snudd
+  else if (e.key === 'm') byttLyd()
   else return
   e.preventDefault()
 }
@@ -229,7 +250,15 @@ forsøk(async () => {
   </section>
 
   <aside>
-    <h1>ChessMentor</h1>
+    <header>
+      <h1>ChessMentor</h1>
+      <button type="button" class="lyd" aria-label="Lyd" aria-pressed={lyd} title={lyd ? 'Slå av lyden' : 'Slå på lyden'} onclick={byttLyd}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+          {#if lyd}<path d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.8 7.8 0 0 1 0 11" />{:else}<path d="m15.5 9.5 5 5m0-5-5 5" />{/if}
+        </svg>
+      </button>
+    </header>
     <p class={['status', { ferdig: parti?.resultat }]} role="status">
       {status}{#if tenker}<span class="prikker" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
     </p>
@@ -322,7 +351,6 @@ main {
   width: 22px;
   height: 22px;
   margin-left: -6px;
-  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff);
 }
 .tatt .dempet {
   margin-left: 8px;
@@ -333,6 +361,29 @@ aside {
   gap: 14px;
   height: calc(var(--side) + 80px);
   min-height: 0;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lyd {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--dempet);
+}
+.lyd svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 h1 {
   margin: 0;
