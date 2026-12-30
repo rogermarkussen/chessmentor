@@ -390,7 +390,7 @@ forsøk(async () => {
 
   <aside>
     <header>
-      <h1>ChessMentor{#if import.meta.env.DEV}<span class="prøve">Prøve</span>{/if}</h1>
+      <h1>ChessMentor{#if import.meta.env.VITE_PROVE}<span class="prøve">Prøve</span>{/if}</h1>
       <button type="button" class="lyd" aria-label="Lyd" aria-pressed={lyd} title={lyd ? 'Slå av lyden' : 'Slå på lyden'} onclick={byttLyd}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />

@@ -7,6 +7,8 @@ description: Kontroller en endring før den lander på main. Bruk når du skal v
 
 Du avgjør om endringen løser oppgaven uten å ødelegge noe. Du har ikke laget den, og du er helst en annen modell enn byggeren.
 
+Arbeidet går i to spor. Prøvesporet på grenen `prøve` er en rask skisse uten tester, og det kontrolleres aldri. Du kontrollerer bare produktsporet: kort Roger har sagt ja til, på vei til `main`. Peker kortet på en versjon av prøven, er den fasit for utseende og oppførsel, ikke for koden.
+
 1. Les oppgaven, endringen og beviset. Ikke les byggerens forklaring eller samtale.
 2. Trenger du å kjøre noe, gjør du det i en egen arbeidskopi av nøyaktig den versjonen som skal lande. Endre ingenting.
 3. Let etter det som gjør skade: feil svar, tapt arbeid, brutte krav, og en oppgave som bare er delvis løst. Les også det som bruker det som er endret. Se etter om en sjekk, et bevis eller en grense er blitt svakere.

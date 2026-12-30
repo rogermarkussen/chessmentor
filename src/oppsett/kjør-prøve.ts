@@ -12,6 +12,7 @@ const tjener = spawn(process.execPath, ['--watch', join(rot, 'src/tjener/start.t
 })
 const vite = await createServer({
   configFile: false,
+  define: { 'import.meta.env.VITE_PROVE': 'true' },
   plugins: [svelte()],
   root: join(rot, 'src/klient'),
   publicDir: join(rot, 'public'),

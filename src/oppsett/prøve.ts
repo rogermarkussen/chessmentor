@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
@@ -29,11 +29,14 @@ mkdirSync(mappe, { recursive: true })
 for (const fil of [enhet, snarvei]) mkdirSync(dirname(fil), { recursive: true })
 const kopi = join(mappe, 'partier.db')
 if (process.argv.includes('--nye-partier') || !existsSync(kopi)) {
-  if (existsSync(enhet)) systemd('stop', 'chessmentor-prove.service')
-  for (const slutt of ['', '-wal', '-shm']) rmSync(kopi + slutt, { force: true })
+  const ny = `${kopi}.ny`
+  rmSync(ny, { force: true })
   const db = new DatabaseSync(join(ekte, 'partier.db'), { readOnly: true, timeout: 5000 })
-  await backup(db, kopi)
+  await backup(db, ny)
   db.close()
+  if (existsSync(enhet)) systemd('stop', 'chessmentor-prove.service')
+  for (const slutt of ['-wal', '-shm']) rmSync(kopi + slutt, { force: true })
+  renameSync(ny, kopi)
 }
 
 writeFileSync(
