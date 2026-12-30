@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+  --grunn: #17201e;
+  --flate: #202b28;
+  --flate-høy: #2b3834;
+  --kant: #3d4c47;
+  --tekst: #eef2ee;
+  --dempet: #a5b3ad;
+  --aksent: #ecbe4e;
+  --på-aksent: #241b04;
+  --fare: #d9553f;
+  --lyst-felt: #e6e3d3;
+  --mørkt-felt: #6f9184;
+  font-family: "Adwaita Sans", Inter, system-ui, sans-serif;
+  font-size: 16px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--grunn);
+  color: var(--tekst);
+}
+button {
+  padding: 10px 14px;
+  border: 1px solid var(--kant);
+  border-radius: 9px;
+  background: var(--flate-høy);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 2px;
+}
+button:hover:not(:disabled) {
+  border-color: var(--dempet);
+}
+button.hoved {
+  border-color: transparent;
+  background: var(--aksent);
+  color: var(--på-aksent);
+  font-weight: 650;
+}
+button.fare {
+  border-color: transparent;
+  background: var(--fare);
+  color: #fff;
+}
