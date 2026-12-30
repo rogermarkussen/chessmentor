@@ -22,7 +22,8 @@ const snarvei = join(homedir(), '.local/share/applications/chessmentor.desktop')
 const medSystemd = process.env.CHESSMENTOR_UTEN_SYSTEMD !== '1'
 const fastNode = process.execPath.replace(/\/installs\/node\/(\d+)\.[^/]+\//, '/installs/node/$1/')
 const node = existsSync(fastNode) ? fastNode : process.execPath
-const adresse = 'http://127.0.0.1:4174'
+const port = 4185
+const adresse = `http://127.0.0.1:${port}`
 
 execFileSync(process.execPath, [join(repo, 'verktoy/hent-stockfish.ts')], { stdio: 'inherit' })
 rmSync(ny, { recursive: true, force: true })
@@ -71,6 +72,7 @@ writeFileSync(
 Description=ChessMentor
 
 [Service]
+Environment=PORT=${port}
 ExecStart="${node}" "${join(app, 'src/tjener/start.ts')}"
 Restart=on-failure
 `,

@@ -24,6 +24,11 @@ test('den installerte kopien starter uten repoet og ligger i programmenyen', {
     for (let i = 0; i < 2; i++) execFileSync('node', ['src/oppsett/installer.ts'], { env, stdio: 'pipe' })
     const snarvei = readFileSync(join(hjem, '.local/share/applications/chessmentor.desktop'), 'utf8')
     expect(snarvei).toContain('Name=ChessMentor\nGenericName=Chess Mentor')
+    const enhet = readFileSync(join(hjem, '.config/systemd/user/chessmentor.service'), 'utf8')
+    const åpne = readFileSync(join(data, 'app/åpne'), 'utf8')
+    const installertPort = /PORT=(\d+)/.exec(enhet)?.[1]
+    expect(installertPort).not.toBe('4174')
+    expect(new Set(åpne.match(/127\.0\.0\.1:\d+/g))).toEqual(new Set([`127.0.0.1:${installertPort}`]))
     const p = spawn('node', [join(data, 'app/src/tjener/start.ts')], {
       cwd: hjem,
       env: { ...env, PORT: String(port) },

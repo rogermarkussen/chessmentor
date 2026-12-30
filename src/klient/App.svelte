@@ -180,6 +180,7 @@ function giOppNå() {
       const ferdig = await giOpp(p.id, p.trekk.length)
       if (parti?.id !== p.id) return
       ta(ferdig)
+      if (lyd) spillLyd('slutt')
       tenker = false
     } catch (e) {
       await hentPåNytt(p.id).catch(() => {})
