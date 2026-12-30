@@ -11,4 +11,4 @@ Da ligger ChessMentor i programmenyen. Kjør kommandoen på nytt for å oppdater
 
 Krever Node 26, pnpm og Chromium. Stockfish 19 hentes første gang. Den er et eget program med lisensen GPLv3.
 
-Brikkene er [Staunty](https://github.com/lichess-org/lila/tree/master/public/piece/staunty) av sadsnake1, med lisensen [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). De kan ikke brukes kommersielt. Lydene lages av appen selv.
+Brikkene bygger på [Merida](https://github.com/lichess-org/lila/tree/master/public/piece/merida) av Armando Hernandez Marroquin, med lisensen GPL versjon 2 eller nyere. Lydene lages av appen selv.

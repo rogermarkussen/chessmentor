@@ -1,16 +1,16 @@
 :root {
   color-scheme: dark;
-  --grunn: #17201e;
-  --flate: #202b28;
-  --flate-høy: #2b3834;
-  --kant: #3d4c47;
-  --tekst: #eef2ee;
-  --dempet: #a5b3ad;
+  --grunn: #353430;
+  --flate: #2a2926;
+  --flate-høy: #45433f;
+  --kant: #5a5853;
+  --tekst: #ffffff;
+  --dempet: #bdbbb6;
   --aksent: #ecbe4e;
   --på-aksent: #241b04;
   --fare: #d9553f;
-  --lyst-felt: #e6e3d3;
-  --mørkt-felt: #6f9184;
+  --lyst-felt: #edd6b0;
+  --mørkt-felt: #b88762;
   font-family: "Adwaita Sans", Inter, system-ui, sans-serif;
   font-size: 16px;
 }
@@ -19,7 +19,7 @@
 }
 body {
   margin: 0;
-  background: var(--grunn);
+  background: linear-gradient(#353430, #51504c) fixed;
   color: var(--tekst);
 }
 button {

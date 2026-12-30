@@ -1,3 +1,3 @@
-Brikkene er settet Staunty av sadsnake1, hentet fra https://github.com/lichess-org/lila.
-Lisens: Creative Commons BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
-Filene er ikke endret. De kan ikke brukes kommersielt.
+Brikkene bygger på settet Merida av Armando Hernandez Marroquin, hentet fra https://github.com/lichess-org/lila.
+Lisens: GNU General Public License versjon 2 eller nyere, https://www.gnu.org/licenses/gpl-2.0.txt
+Endret 30.12.2026: skyggene er fjernet, fargene er rent hvitt og svart, og størrelsen er tilpasset feltet.

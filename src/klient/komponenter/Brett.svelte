@@ -247,10 +247,10 @@ function stil(b: Brikke): string {
   position: relative;
   aspect-ratio: 1;
   width: 100%;
-  border-radius: 6px;
+  border-radius: 4px;
+  container-type: inline-size;
   user-select: none;
   touch-action: none;
-  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
 }
 .felter {
   position: absolute;
@@ -277,10 +277,10 @@ function stil(b: Brikke): string {
   inset: 0;
 }
 .felt.siste::before {
-  background: rgb(236 190 78 / 0.45);
+  background: rgb(255 255 51 / 0.45);
 }
 .felt.valgt::before {
-  background: rgb(236 190 78 / 0.7);
+  background: rgb(255 255 51 / 0.5);
 }
 .felt.sjakk::before {
   background: radial-gradient(circle, rgb(222 60 48 / 0.95) 15%, rgb(222 60 48 / 0) 75%);
@@ -290,15 +290,15 @@ function stil(b: Brikke): string {
   position: absolute;
   inset: 35%;
   border-radius: 50%;
-  background: rgb(18 26 24 / 0.32);
+  background: rgb(0 0 0 / 0.2);
 }
 .felt.slag::after {
   inset: 4%;
   background: none;
-  border: 0.45vmin solid rgb(18 26 24 / 0.38);
+  border: 0.45vmin solid rgb(0 0 0 / 0.25);
 }
 .felt.over::before {
-  background: rgb(236 190 78 / 0.55);
+  background: rgb(255 255 51 / 0.55);
 }
 .felt:focus-visible {
   outline: 3px solid var(--aksent);
@@ -308,17 +308,15 @@ function stil(b: Brikke): string {
 .rad,
 .kolonne {
   position: absolute;
-  font-size: clamp(9px, 1.35vmin, 13px);
-  font-weight: 650;
-  opacity: 0.85;
+  font: 700 2.8cqw / 1 'Liberation Sans', Arial, sans-serif;
 }
 .rad {
-  top: 4%;
-  left: 5%;
+  top: 9%;
+  left: 6%;
 }
 .kolonne {
-  right: 6%;
-  bottom: 3%;
+  right: 7%;
+  bottom: 5%;
 }
 .brikke {
   position: absolute;
