@@ -22,11 +22,11 @@ if (!process.env.CHESSMENTOR_LAND_FRA_MAIN) {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { godkjent: { type: 'string' }, sperreendring: { type: 'string' } },
+  options: { sperreendring: { type: 'string' } },
 })
 const oppgave = positionals[0]
 if (!oppgave) {
-  console.error('Bruk: pnpm land <sak> --godkjent "<Rogers ord>" [--sperreendring "<Rogers ord>"]')
+  console.error('Bruk: pnpm land <sak> [--sperreendring "<Rogers ord>"]')
   process.exit(1)
 }
 
@@ -51,8 +51,8 @@ if (dom.dom !== 'godkjent' || dom.sha !== sha || dom.oppgave !== oppgave) {
 }
 
 const nivå = JSON.parse(git('show', 'origin/main:verktoy/autonomi.json')).nivå
-if (nivå === 1 && !values.godkjent)
-  stopp(oppgave, 'mangler godkjenning', 'På nivå 1 godkjenner Roger hver landing.')
+const ja = lesSpor().findLast((h) => h.oppgave === oppgave && h.type === 'kort' && h.nokkel === 'godkjent')
+if (nivå === 1 && !ja?.hva.trim()) stopp(oppgave, 'mangler godkjenning', 'Roger har ikke sagt ja til kortet.')
 
 git('push', '-q', '--force-with-lease', 'origin', `HEAD:refs/heads/${grenen}`)
 const frist = Date.now() + 15 * 60_000
@@ -82,7 +82,7 @@ kjor('gh', [
   'description=Godkjent av en annen modell',
 ])
 git('push', '-q', 'origin', `${sha}:refs/heads/main`)
-skrivSpor({ oppgave, type: 'landet', nokkel: sha.slice(0, 8), hva: values.godkjent ?? `nivå ${nivå}` })
+skrivSpor({ oppgave, type: 'landet', nokkel: sha.slice(0, 8), hva: ja?.hva ?? `nivå ${nivå}` })
 kjor('gh', ['issue', 'close', oppgave, '-R', repo, '-c', `Landet i ${sha}`])
 git('fetch', '-q', 'origin', 'main')
 git('push', '-q', 'origin', '--delete', grenen)

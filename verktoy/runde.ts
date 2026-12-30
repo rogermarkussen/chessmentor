@@ -6,7 +6,7 @@ import { spor } from './modell.ts'
 const alle = lesSpor()
 const siden = alle.slice(alle.findLastIndex((h) => h.type === 'runde') + 1)
 const grupper = Map.groupBy(
-  siden.filter((h) => !['landet', 'godkjent'].includes(h.type)),
+  siden.filter((h) => !['landet', 'godkjent', 'kort'].includes(h.type)),
   (h) => `${h.type} / ${h.nokkel ?? 'uten nøkkel'}`,
 )
 const gjentatt = [...grupper].filter(([, h]) => h.length >= 2 || h.some((x) => x.alvorlig))

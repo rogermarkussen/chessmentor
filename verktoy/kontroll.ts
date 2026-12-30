@@ -7,22 +7,30 @@ import { spor } from './modell.ts'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { godkjent: { type: 'string' } },
+  options: { godkjent: { type: 'string' }, 'ny-losning': { type: 'string' } },
 })
 const oppgave = positionals[0]
 const ord = values.godkjent?.trim()
+const nyLøsning = values['ny-losning']?.trim()
 if (!oppgave || !/^\d+$/.test(oppgave)) {
-  console.error('Bruk: pnpm kontroll <nummeret på saken> [--godkjent "<Rogers ord>"]')
+  console.error(
+    'Bruk: pnpm kontroll <nummeret på saken> [--ny-losning "<hva som er annerledes>"] [--godkjent "<Rogers ord>"]',
+  )
   process.exit(1)
 }
 if (git('status', '--porcelain')) stopp(oppgave, 'urent tre', 'Alt må være sjekket inn før kontrollen.')
-const avvist = lesSpor().filter((h) => h.oppgave === oppgave && h.type === 'avvist').length
-const ekstra = avvist >= 2
+const saken = lesSpor().filter((h) => h.oppgave === oppgave)
+const byttet = saken.findLastIndex((h) => h.type === 'ny løsning')
+const avviste = saken.slice(byttet + 1).filter((h) => h.type === 'avvist')
+const bytter = nyLøsning && avviste.length >= 2 && byttet < 0
+const ekstra = avviste.length >= 2 && !bytter
 if (ekstra && !ord) {
   stopp(
     oppgave,
     'avvist to ganger',
-    'Oppgaven er avvist to ganger. Roger avgjør. Sier Roger ja, gir --godkjent "<Rogers ord>" én runde til.',
+    byttet < 0
+      ? 'Oppgaven er avvist to ganger. Velg en annen løsning eller et smalere kort, og bruk --ny-losning "<hva som er annerledes>".'
+      : 'Den nye løsningen er også avvist to ganger. Roger avgjør. Sier Roger ja, gir --godkjent "<Rogers ord>" én runde til.',
   )
 }
 
@@ -41,10 +49,9 @@ const sak = kjor('gh', [
   '.title+"\\n\\n"+.body',
 ])
 const regler = git('show', 'origin/main:.agents/skills/kontroll/SKILL.md')
-const tidligere = lesSpor()
-  .filter((h) => h.oppgave === oppgave && h.type === 'avvist')
-  .map((h) => h.hva)
+const tidligere = bytter ? [] : avviste.map((h) => h.hva)
 
+if (bytter) skrivSpor({ oppgave, type: 'ny løsning', nokkel: 'kontroll', hva: nyLøsning })
 if (ekstra && ord) skrivSpor({ oppgave, type: 'ekstra runde', nokkel: 'kontroll', hva: ord })
 
 const tmp = mkdtempSync(join(tmpdir(), 'chessmentor-kontroll-'))

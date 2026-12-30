@@ -4,6 +4,7 @@
 
 | Dato       | Valg                                                                         | Hvorfor                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 30.12.2026 | To spor: rask prøve med egne data, og en app der alt testes og kontrolleres  | Roger vil prøve ideer raskt uten å røre appen, og ha det som velges, bygget solid                                 |
 | 30.12.2026 | Språkmodellen skriver plassholdere, og appen setter inn trekkene fra motoren | Motoren avgjør, modellen forklarer                                                                                |
 | 30.12.2026 | Feil lagres i egen tabell, også når trekket tas tilbake                      | De er grunnlaget for treningen                                                                                    |
 | 30.12.2026 | Appen Roger bruker, er en egen kopi i `~/.local/share/chessmentor/app/`      | Arbeid i repoet skal ikke endre eller stoppe appen                                                                |
