@@ -115,12 +115,26 @@ test('forklaringen godtas bare når den holder seg til linja', () => {
     'Du måtte dekke med g8f6 for å hindre matt på f7.',
     'Flytt springeren fra g8 til f6 for å hindre matten.',
     'Hvit vinner ved å spille d4 i neste trekk.',
+    'Hvit kan spille 4. d4 og vinne partiet.',
+    'Hvit vinner med d4 i neste trekk.',
+    'Hvit truer matt, og d4 kommer uansett snart.',
     'Hvit svarer nå med d4 og står klart bedre.',
     'Hvit går nå med dronningen til e5 og vinner.',
     'Du burde heller ha dekket bonden på f7 med springeren.',
     'Hvit rokerer med O-O og står bedre i sentrum.',
   ]
   for (const tekst of dårlige) expect(finnBrudd(tekst, feil), tekst).not.toEqual([])
+})
+
+test('forklaringen kan vise til felter i stillingen', () => {
+  const feil = lagFeil()
+  const gode = [
+    'Bonden på f7 er bare dekket av kongen, og løperen på c4 støtter Qxf7#.',
+    'Dronningen på f3 og løperen på c4 sikter begge mot f7.',
+    'Springeren gikk fra c6 til d4, og hvit truet allerede bonden på f7.',
+    'Hvit har brikker på c4, e4 og f3, og setter deg matt.',
+  ]
+  for (const tekst of gode) expect(finnBrudd(tekst, feil), tekst).toEqual([])
 })
 
 test('motorens egen forklaring består den samme kontrollen', () => {
